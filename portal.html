@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评测报告生成平台</title>
+<style>
+  :root{
+    --brand:#2563eb; --ink:#1f2937; --muted:#6b7280; --bg:#f3f5f9; --card:#fff;
+    --ok:#10b981; --red:#ef4444; --gold:#f59e0b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:30px 20px 60px}
+
+  header.hero{background:linear-gradient(135deg,#1e3a8a,#3b82f6 55%,#60a5fa);color:#fff;border-radius:18px;padding:32px 30px;margin-bottom:24px;box-shadow:0 10px 30px rgba(30,58,138,.25)}
+  header.hero h1{font-size:24px;font-weight:700}
+  header.hero .sub{margin-top:8px;font-size:13px;opacity:.92}
+  header.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  header.hero .meta span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:2px 11px;border-radius:999px;font-size:12px}
+
+  .card{background:var(--card);border-radius:16px;padding:24px 26px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+  .card h2{font-size:16px;font-weight:700;padding-left:10px;border-left:4px solid var(--brand);margin-bottom:16px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  label small{font-weight:400;color:var(--muted)}
+  input[type=text],select{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;background:#fff;outline:none;transition:.15s}
+  input[type=text]:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+
+  .filezone{border:2px dashed #c3cede;border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;transition:.18s;background:#f8fafc;margin-top:4px}
+  .filezone:hover{border-color:var(--brand);background:#eff6ff}
+  .filezone.has{border-style:solid;border-color:var(--ok);background:#f0fdf4}
+  .filezone .big{font-size:26px}
+  .filezone .t{font-size:14px;font-weight:600;margin-top:4px}
+  .filezone .d{font-size:12px;color:var(--muted)}
+  .filezone input{display:none}
+
+  .btn{display:inline-block;border:none;border-radius:999px;padding:11px 34px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:.18s;margin-top:18px}
+  .btn.primary{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.3)}
+  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(37,99,235,.4)}
+  .btn.primary:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+  .btn.ghost:hover{background:#eff6ff}
+
+  .status{margin-top:14px;font-size:13.5px;border-radius:10px;padding:10px 14px;display:none}
+  .status.show{display:block}
+  .status.ok{background:#d1fae5;color:#065f46}
+  .status.err{background:#fee2e2;color:#b91c1c;white-space:pre-wrap;max-height:180px;overflow:auto}
+
+  .result{margin-top:16px;display:none;animation:fade .3s}
+  .result.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+  .result .rlink{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .result a{color:var(--brand);font-size:15px;font-weight:600;text-decoration:none;word-break:break-all}
+  .result a:hover{text-decoration:underline}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eef1f5}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#f8fafc}
+  tr:hover td{background:#f9fbff}
+  .rname{font-weight:600}
+  .rlinkcell a{color:var(--brand);text-decoration:none;font-size:13px}
+  .rlinkcell a:hover{text-decoration:underline}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:18px 0}
+  .trash{color:var(--red);cursor:pointer;font-size:13px;user-select:none;white-space:nowrap}
+  .trash:hover{text-decoration:underline}
+  .dimtag{display:inline-block;font-size:11px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:6px;padding:0 7px;font-weight:600}
+  .pill{display:inline-block;font-size:11px;padding:1px 9px;border-radius:999px;font-weight:600}
+  .pill.ok{background:#d1fae5;color:#065f46}
+
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>📷 评测报告生成平台</h1>
+    <div class="sub">导入评测表格（xlsx / csv）→ 一键生成交互式 TOP 问题网页报告</div>
+    <div class="meta">
+      <span>支持维度自适应：色彩 / 亮度 / 清晰度 / 虚化</span>
+      <span>备注列自动探测（M/N 列）</span>
+      <span>高频场景 ≥10 次自动归档</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>① 导入数据</h2>
+    <div class="filezone" id="zone">
+      <div class="big">📁</div>
+      <div class="t">点击选择本地文件，或拖拽 .xlsx / .csv 到这里</div>
+      <div class="d">也支持在下方直接填服务器上的文件路径（局域网共享目录先挂载）</div>
+      <input type="file" id="file" accept=".xlsx,.csv">
+    </div>
+    <label>或填写服务器文件路径 <small>（绝对路径，如 /data/xxx/report_EVL-xxx.xlsx）</small></label>
+    <input type="text" id="srvpath" placeholder="/data/00036496/lina/report_EVL-0A0000002D.xlsx" spellcheck="false">
+    <div class="hint">两种方式二选一：本地文件走浏览器上传，服务器路径由后端直接读取（适合大文件）。</div>
+  </div>
+
+  <div class="card">
+    <h2>② 报告信息</h2>
+    <label>报告标题 <small>（如产品名+轮次，例：LIN首轮前置拍照）</small></label>
+    <input type="text" id="title" placeholder="XX首轮前置拍照 TOP 问题总结">
+    <label>报告编号 <small>（可选）</small></label>
+    <input type="text" id="rid" placeholder="EVL-0A0000002D">
+    <label>主题配色</label>
+    <select id="theme">
+      <option value="blue">蓝色（默认）</option>
+      <option value="purple">紫色</option>
+    </select>
+    <button class="btn primary" id="go">🚀 生成报告</button>
+    <div class="status" id="status"></div>
+    <div class="result card" id="result" style="box-shadow:0 4px 14px rgba(16,185,129,.25);border:1px solid #a7f3d0">
+      <div class="rlink">✅ 生成成功：<a id="rlink" href="#" target="_blank"></a>
+        <button class="btn ghost" style="margin-top:0;padding:6px 18px;font-size:13px" onclick="loadReports()">刷新历史列表</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 历史报告</h2>
+    <table>
+      <thead><tr><th>报告名称</th><th>编号</th><th style="width:110px">生成时间</th><th style="width:80px">数据概览</th><th style="width:70px">维度</th><th style="width:36px"></th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
+    </table>
+    <div class="hint">点击报告名称打开网页版报告；🗑 删除记录（不删文件）。</div>
+  </div>
+
+  <footer>报告生成平台 · 引擎 gen_report.py + report_template.html · 数据不出内网 · 维护人：倪晨曦（n00036496）</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const zone=$('#zone'), file=$('#file'), statusEl=$('#status'), resultEl=$('#result');
+
+zone.addEventListener('click',()=>file.click());
+['dragover','dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{
+  e.preventDefault();
+  if(ev==='dragover')zone.style.borderColor='#2563eb';
+  else{zone.style.borderColor='';if(ev==='drop'&&e.dataTransfer.files.length){file.files=e.dataTransfer.files;markFile();}}
+}));
+file.addEventListener('change',markFile);
+function markFile(){
+  if(file.files.length){
+    zone.classList.add('has');
+    zone.querySelector('.t').textContent='已选择：'+file.files[0].name;
+    zone.querySelector('.d').textContent='（'+(file.files[0].size/1024).toFixed(1)+' KB，点击可重新选择）';
+    $('#srvpath').value='';
+  }
+}
+$('#srvpath').addEventListener('input',()=>{if(this&&this.value){file.value='';zone.classList.remove('has');zone.querySelector('.t').textContent='点击选择本地文件，或拖拽 .xlsx / .csv 到这里';zone.querySelector('.d').textContent='也支持在下方直接填服务器上的文件路径';}});
+
+function setStatus(type,msg){
+  statusEl.className='status show '+type;
+  statusEl.innerHTML=msg;
+}
+
+$('#go').addEventListener('click',async()=>{
+  const title=$('#title').value.trim()||'评测报告';
+  const rid=$('#rid').value.trim();
+  const theme=$('#theme').value;
+  const srv=$('#srvpath').value.trim();
+  resultEl.classList.remove('show');
+  const btn=$('#go');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>生成中…';
+  try{
+    let resp;
+    if(file.files.length){
+      const fd=new FormData();
+      fd.append('file',file.files[0]);
+      fd.append('title',title);fd.append('rid',rid);fd.append('theme',theme);
+      resp=await fetch('/api/upload',{method:'POST',body:fd});
+    }else if(srv){
+      resp=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:srv,title,rid,theme})});
+    }else{
+      throw new Error('请先选择本地文件或填写服务器路径');
+    }
+    const j=await resp.json();
+    if(!resp.ok||!j.ok)throw new Error(j.error||('HTTP '+resp.status));
+    setStatus('ok','✅ '+j.message);
+    const a=$('#rlink');a.href=j.url;a.textContent=j.url;
+    resultEl.classList.add('show');
+    loadReports();
+  }catch(e){
+    setStatus('err','❌ 生成失败：'+e.message);
+  }finally{
+    btn.disabled=false;btn.innerHTML='🚀 生成报告';
+  }
+});
+
+async function loadReports(){
+  const tb=$('#tbody');
+  try{
+    const resp=await fetch('/api/reports');
+    const j=await resp.json();
+    if(!j.ok)throw new Error(j.error||'list failed');
+    if(!j.reports.length){tb.innerHTML='<tr><td colspan="6" class="empty">暂无历史报告，生成第一份吧 ↑</td></tr>';return;}
+    tb.innerHTML=j.reports.map(r=>`<tr>
+      <td class="rname"><a class="rlinkcell" href="${r.url}" target="_blank" style="font-weight:600;text-decoration:none;color:#2563eb">${esc(r.title)}</a></td>
+      <td>${esc(r.rid||'—')}</td>
+      <td>${esc(r.date||'')}</td>
+      <td>${r.samples?`<span class="pill ok">${r.samples} 样张</span>`:'—'}</td>
+      <td>${(r.dims||[]).map(d=>`<span class="dimtag">${esc(d)}</span>`).join(' ')}</td>
+      <td><span class="trash" data-del="${esc(r.file)}">🗑</span></td>
+    </tr>`).join('');
+    tb.querySelectorAll('.trash').forEach(t=>t.addEventListener('click',async()=>{
+      if(!confirm('删除该报告记录？（网页与json文件会一并删除）'))return;
+      await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:t.dataset.del})});
+      loadReports();
+    }));
+  }catch(e){
+    tb.innerHTML=`<tr><td colspan="6" class="empty">加载失败：${esc(e.message)}</td></tr>`;
+  }
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+loadReports();
+</script>
+</body>
+</html>
